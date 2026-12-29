@@ -90,9 +90,9 @@ typedef struct gcache_item gcache_item;
 
 gcache_item *graphicscache;
 
-int graphics_DEFAULT(GRAPHICS_FUNC_ARGS);
-
 void prepare_graphicscache();
+
+void gradient_fill(pixel *vid, int x, int y, int w, int h, int sr, int sg, int sb, int a, int er, int eg, int eb, int dir);
 
 char * generate_gradient(pixel * colours, float * points, int pointcount, int size);
 
@@ -125,6 +125,7 @@ void draw_tool(pixel *vid_buf, int b, int sl, int sr, unsigned pc, unsigned iswa
 int draw_tool_xy(pixel *vid_buf, int x, int y, int b, unsigned pc);
 
 void draw_menu(pixel *vid_buf, int i, int hover);
+void draw_menu_old(pixel *vid_buf, int i, int hover);
 
 void drawpixel(pixel *vid, int x, int y, int r, int g, int b, int a);
 
@@ -233,6 +234,8 @@ void render_cursor(pixel *vid, int x, int y, int t, int rx, int ry);
 int sdl_open(void);
 
 int draw_debug_info(pixel* vid, int lm, int lx, int ly, int cx, int cy, int line_x, int line_y);
+
+void init_display_modes(void);
 
 #ifdef OGLR
 void clearScreen(float alpha);

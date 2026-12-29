@@ -16,6 +16,9 @@ int wire_placed = 0;
 
 int lighting_recreate = 0;
 
+int flood_water(int x, int y, int i, int originaly, int check);
+int create_parts2(int f, int x, int y, int c, int rx, int ry, int flags);
+
 playerst player;
 playerst player2;
 
@@ -420,6 +423,8 @@ int try_move(int i, int x, int y, int nx, int ny)
 int do_move(int i, int x, int y, float nxf, float nyf)
 {
 	int nx = (int)(nxf+0.5f), ny = (int)(nyf+0.5f);
+	if (parts[i].type == PT_NONE)
+		return 0;
 	int result = try_move(i, x, y, nx, ny);
 	if (result)
 	{
@@ -620,6 +625,9 @@ void kill_part(int i)//kills particle number i
 {
 	int x, y;
 
+	if (parts[i].type == PT_NONE)
+		return;
+
 	x = (int)(parts[i].x+0.5f);
 	y = (int)(parts[i].y+0.5f);
 #ifdef LUACONSOLE
@@ -817,7 +825,7 @@ inline int create_part(int p, int x, int y, int tv)//the function for creating a
 			return -1;
         if (parts[pmap[y][x]>>8].type==PT_NBLE)
             parts[pmap[y][x]>>8].tmp2 = parts[pmap[y][x]>>8].ctype;
-        if (parts[pmap[y][x]>>8].type==PT_H2 && !parts[pmap[y][x]>>8].ctype) return;
+        if (parts[pmap[y][x]>>8].type==PT_H2 && !parts[pmap[y][x]>>8].ctype) return -1;
 		parts[pmap[y][x]>>8].type = PT_SPRK;
 		parts[pmap[y][x]>>8].life = 4;
 		parts[pmap[y][x]>>8].ctype = pmap[y][x]&0xFF;
@@ -2235,8 +2243,8 @@ void update_particles_i(pixel *vid, int start, int inc)
 			if (ptypes[t].update_func)
 #endif
 			{
-                if ((*(ptypes[t].update_func))(i,x,y,surround_space,nt))
-                    continue;
+				if ((*(ptypes[t].update_func))(i,x,y,surround_space,nt))
+					continue;
 			}
 #ifdef LUACONSOLE
 			if(lua_el_mode[t])
@@ -2359,13 +2367,15 @@ killed:
 				if (stagnant)//FLAG_STAGNANT set, was reflected on previous frame
 				{
 					// cast coords as int then back to float for compatibility with existing saves
-					if (!do_move(i, x, y, (float)fin_x, (float)fin_y)) {
+					if (!do_move(i, x, y, (float)fin_x, (float)fin_y) && parts[i].type) {
 						kill_part(i);
 						continue;
 					}
 				}
 				else if (!do_move(i, x, y, fin_xf, fin_yf))
 				{
+					if (parts[i].type == PT_NONE)
+						continue;
 					// reflection
 					parts[i].flags |= FLAG_STAGNANT;
 					if (t==PT_NEUT && 100>(rand()%1000))
@@ -2425,6 +2435,8 @@ killed:
 				// gasses and solids (but not powders)
 				if (!do_move(i, x, y, fin_xf, fin_yf))
 				{
+					if (parts[i].type == PT_NONE)
+						continue;
 					// can't move there, so bounce off
 					// TODO
 					if (fin_x>x+ISTP) fin_x=x+ISTP;
@@ -2456,6 +2468,8 @@ killed:
 				// liquids and powders
 				if (!do_move(i, x, y, fin_xf, fin_yf))
 				{
+					if (parts[i].type == PT_NONE)
+						continue;
 					if (fin_x!=x && do_move(i, x, y, fin_xf, clear_yf))
 					{
 						parts[i].vx *= ptypes[t].collision;
@@ -2790,7 +2804,7 @@ void create_box(int x1, int y1, int x2, int y2, int c, int flags)
 {
 	int i, j;
 	if (c==SPC_PROP)
-		return 0;
+		return;
 	if (x1>x2)
 	{
 		i = x2;

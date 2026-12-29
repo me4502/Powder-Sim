@@ -31,10 +31,16 @@
 #include <string.h>
 #include <math.h>
 #include <SDL/SDL.h>
+#ifndef __EMSCRIPTEN__
 #include <SDL/SDL_audio.h>
+#endif
 #include <bzlib.h>
 #include <time.h>
+#ifndef __EMSCRIPTEN__
 #include <pthread.h>
+#else
+#include <emscripten.h>
+#endif
 
 #ifdef WIN32
 #include <direct.h>
@@ -64,6 +70,7 @@
 pixel *vid_buf;
 
 #define NUM_SOUNDS 2
+#ifndef __EMSCRIPTEN__
 struct sample {
 	Uint8 *data;
 	Uint32 dpos;
@@ -128,6 +135,12 @@ void play_sound(char *file)
 	sounds[index].dpos = 0;
 	SDL_UnlockAudio();
 }
+#else
+void play_sound(char *file)
+{
+	(void)file;
+}
+#endif
 
 static const char *it_msg =
     "\br Powder Sim - Version " MTOS(PS_VERSION) "." MTOS(PS_MINOR_VERSION) " - http://powdersim.co.cc, irc.freenode.net #powdersim\n"
@@ -167,7 +180,7 @@ static const char *old_ver_msg = "A new version is available - click here!";
 char new_message_msg[255];
 float mheat = 0.0f;
 
-int favourites[PT_NUM] = {NULL};
+int favourites[PT_NUM] = {0};
 
 int do_open = 0;
 int sys_pause = 0;
@@ -180,7 +193,7 @@ int active_menu = 0;
 int framerender = 0;
 int pretty_powder = 0;
 int clickmenu_enable = 1;
-int fancy_graphics = 0;
+int fancy_graphics = 1;
 int tpt_comp = 0;
 int part_loop = 0;
 int menu_type = 1;
@@ -1525,7 +1538,9 @@ int main(int argc, char *argv[])
 	pixel *load_img=NULL;//, *fbi_img=NULL;
 	int save_mode=0, save_x=0, save_y=0, save_w=0, save_h=0, copy_mode=0;
 	unsigned int rgbSave = PIXRGB(127,0,0);
+#ifndef __EMSCRIPTEN__
 	SDL_AudioSpec fmt;
+#endif
 	int username_flash = 0, username_flash_t = 1;
 #ifdef PTW32_STATIC_LIB
     pthread_win32_process_attach_np();
@@ -1540,6 +1555,7 @@ int main(int argc, char *argv[])
 	gravity_init();
 	GSPEED = 1;
 
+#ifndef __EMSCRIPTEN__
 	/* Set 16-bit stereo audio at 22Khz */
 	fmt.freq = 22050;
 	fmt.format = AUDIO_S16;
@@ -1547,6 +1563,7 @@ int main(int argc, char *argv[])
 	fmt.samples = 512;
 	fmt.callback = mixaudio;
 	fmt.userdata = NULL;
+#endif
 
 #ifdef MT
 	numCores = core_count();
@@ -1625,6 +1642,7 @@ int main(int argc, char *argv[])
 		}
 		else if (!strncmp(argv[i], "sound", 5))
 		{
+#ifndef __EMSCRIPTEN__
 			/* Open the audio device and start playing sound! */
 			if ( SDL_OpenAudio(&fmt, NULL) < 0 )
 			{
@@ -1635,6 +1653,7 @@ int main(int argc, char *argv[])
 				sound_enable = 1;
 				SDL_PauseAudio(0);
 			}
+#endif
 		}
 		else if (!strncmp(argv[i], "scripts", 5))
 		{
@@ -3149,8 +3168,13 @@ int main(int argc, char *argv[])
 							else
 								execute_save(vid_buf);
 							while (!sdl_poll())
+							{
+#ifdef __EMSCRIPTEN__
+								emscripten_sleep(1);
+#endif
 								if (!SDL_GetMouseState(&x, &y))
 									break;
+							}
 							b = bq = 0;
 						}
 						if (x>=1 && x<=17)
@@ -3675,10 +3699,15 @@ int main(int argc, char *argv[])
 			else
 				player2.elem = PT_DUST;
 		}
+#ifdef __EMSCRIPTEN__
+		emscripten_sleep(1);
+#endif
 	}
 	save_presets(0);
 
+#ifndef __EMSCRIPTEN__
 	SDL_CloseAudio();
+#endif
 	http_done();
 	gravity_cleanup();
 #ifdef LUACONSOLE

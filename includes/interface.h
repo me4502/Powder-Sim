@@ -79,6 +79,8 @@ static quick_option quickmenu[] =
 	{"P", "Sand effect", QM_TOGGLE, &pretty_powder},
 	{"G", "Draw gravity grid", QM_TOGGLE, &drawgrav_enable},
 	{"D", "Show Decorations", QM_TOGGLE, &decorations_enable},
+	// {"N", "Newtonian gravity", QM_TOGGLE, &ngrav_enable},
+	// {"A", "Ambient heat", QM_TOGGLE, &aheat_enable},
 	{"M", "Click to change menus", QM_TOGGLE, &clickmenu_enable},
 	{"F", "Fancy Graphics", QM_TOGGLE, &fancy_graphics},
 	{"L", "Edge Loop", QM_TOGGLE, &part_loop},
@@ -133,11 +135,11 @@ static menu_wall toollist[] =
 
 static menu_wall btoollist[] = //For every toollist item, a {NULL}, is needed
 {
-    {NULL},
-    {NULL},
-    {NULL},
-    {NULL},
-    {NULL},
+    {0, NULL},
+    {0, NULL},
+    {0, NULL},
+    {0, NULL},
+    {0, NULL},
 	{PIXPACK(0xFF0000), "Background"},
 	{PIXPACK(0xDDDDDD), "Lighten"},
 	{PIXPACK(0x111111), "Darken"},
@@ -330,6 +332,7 @@ void menu_ui_v3(pixel *vid_buf, int i, int *sl, int *sr, int *dae, int b, int bq
 int color_menu_ui(pixel *vid_buf, int i, int *cr, int *cg, int *cb, int b, int bq, int mx, int my, int * tool);
 
 int sdl_poll(void);
+void cfancy_ui(pixel *vid_buf);
 
 void set_cmode(int cm);
 

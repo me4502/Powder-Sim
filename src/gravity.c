@@ -1,6 +1,8 @@
 #include <math.h>
 #include <sys/types.h>
+#ifndef __EMSCRIPTEN__
 #include <pthread.h>
+#endif
 #include "defines.h"
 #include "gravity.h"
 #include "powder.h"
@@ -27,11 +29,13 @@ int gravityMode = 0; // starts enabled in "vertical" mode...
 int ngrav_enable = 0; //Newtonian gravity
 int th_gravchanged = 0;
 
+#ifndef __EMSCRIPTEN__
 pthread_t gravthread;
 pthread_mutex_t gravmutex;
 pthread_cond_t gravcv;
 int grav_ready = 0;
 int gravthread_done = 0;
+#endif
 
 void bilinear_interpolation(float *src, float *dst, int sw, int sh, int rw, int rh)
 {
@@ -83,6 +87,28 @@ void gravity_cleanup()
 
 void gravity_update_async()
 {
+#ifdef __EMSCRIPTEN__
+	float *tmpf;
+	if(ngrav_enable && (!sys_pause || framerender))
+	{
+		tmpf = gravmap;
+		gravmap = th_gravmap;
+		th_gravmap = tmpf;
+		update_grav();
+		if(th_gravchanged)
+		{
+			memcpy(gravy, th_gravy, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+			memcpy(gravx, th_gravx, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+			memcpy(gravp, th_gravp, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+		}
+	}
+	if(ngrav_enable)
+	{
+		membwand(gravy, gravmask, (XRES/CELL)*(YRES/CELL)*sizeof(float), (XRES/CELL)*(YRES/CELL)*sizeof(unsigned));
+		membwand(gravx, gravmask, (XRES/CELL)*(YRES/CELL)*sizeof(float), (XRES/CELL)*(YRES/CELL)*sizeof(unsigned));
+		memset(gravmap, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+	}
+#else
 	int result;
 	if(ngrav_enable)
 	{
@@ -129,8 +155,10 @@ void gravity_update_async()
 		membwand(gravx, gravmask, (XRES/CELL)*(YRES/CELL)*sizeof(float), (XRES/CELL)*(YRES/CELL)*sizeof(unsigned));
 		memset(gravmap, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
 	}
+#endif
 }
 
+#ifndef __EMSCRIPTEN__
 void* update_grav_async(void* unused)
 {
 	int done = 0;
@@ -200,6 +228,28 @@ void stop_grav_async()
 	memset(gravx, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
 	memset(gravp, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
 }
+#else
+void start_grav_async()
+{
+	if(!ngrav_enable)
+	{
+		memset(th_ogravmap, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+		memset(th_gravmap, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+		ngrav_enable = 1;
+	}
+	memset(gravy, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+	memset(gravx, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+	memset(gravp, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+}
+
+void stop_grav_async()
+{
+	ngrav_enable = 0;
+	memset(gravy, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+	memset(gravx, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+	memset(gravp, 0, (XRES/CELL)*(YRES/CELL)*sizeof(float));
+}
+#endif
 
 #ifdef GRAVFFT
 int grav_fft_status = 0;
@@ -478,7 +528,7 @@ void gravity_mask()
 					c_mask_el->next = NULL;
 				}
 				//Fill the shape
-				grav_mask_r(x, y, checkmap, c_mask_el->shape, &c_mask_el->shapeout);
+				grav_mask_r(x, y, checkmap, (char (*)[XRES/CELL])c_mask_el->shape, &c_mask_el->shapeout);
 			}
 		}
 	}

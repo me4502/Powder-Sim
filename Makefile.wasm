@@ -1,0 +1,14 @@
+EMCC ?= emcc
+WASM_BUILD_DIR := build/wasm
+WASM_SOURCES := $(filter-out src/http.c src/luaconsole.c,$(wildcard src/*.c src/elements/*.c)) wasm/http_stub.c
+WASM_HEADERS := $(wildcard includes/*.h) font/font.h
+WASM_CFLAGS := -std=c99 -O2 -fcommon -D_POSIX_C_SOURCE=200112L -D_GNU_SOURCE -DPIX32OGL -DPIXALPHA -Ifont -Iincludes
+WASM_LDFLAGS := -sUSE_SDL=1 -sUSE_BZIP2=1 -sJSPI -sALLOW_MEMORY_GROWTH=1
+
+.PHONY: wasm
+
+wasm: $(WASM_BUILD_DIR)/powder.html
+
+$(WASM_BUILD_DIR)/powder.html: $(WASM_SOURCES) $(WASM_HEADERS) Makefile.wasm
+	mkdir -p $(WASM_BUILD_DIR)
+	$(EMCC) $(WASM_CFLAGS) $(WASM_SOURCES) $(WASM_LDFLAGS) -o $@

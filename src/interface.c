@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <bzlib.h>
 #include <math.h>
 #include <time.h>
@@ -21,6 +24,7 @@
 #include <io.h>
 #else
 #include <dirent.h>
+#include <sys/stat.h>
 #endif
 #ifdef PYCONSOLE
 #include <pythonconsole.h>
@@ -33,6 +37,16 @@ int sdl_key, sdl_rkey, sdl_wheel, sdl_caps=0, sdl_ascii, sdl_zoom_trig=0;
 SDL_SysWMinfo sdl_wminfo;
 Atom XA_CLIPBOARD, XA_TARGETS;
 #endif
+
+static int sdl_poll_ui(void)
+{
+	int quit = sdl_poll();
+#ifdef __EMSCRIPTEN__
+	if (!quit)
+		emscripten_sleep(1);
+#endif
+	return quit;
+}
 
 char *shift_0="`1234567890-=[]\\;',./";
 char *shift_1="~!@#$%^&*()_+{}|:\"<>?";
@@ -172,7 +186,7 @@ void add_sign_ui(pixel *vid_buf, int mx, int my)
 		signs[i].ju = 1;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -192,7 +206,7 @@ void add_sign_ui(pixel *vid_buf, int mx, int my)
 	ju = signs[i].ju;
 
 	fillrect(vid_buf, -1, -1, XRES, YRES+MENUSIZE, 0, 0, 0, 192);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -473,7 +487,7 @@ void ui_list_process(pixel * vid_buf, int mx, int my, int mb, ui_list *ed)
 			ystart = ed->y-(ed->count*8);
 			if(ystart < 5)
 				ystart = 5;
-			while (!sdl_poll())
+			while (!sdl_poll_ui())
 			{
 				mb = SDL_GetMouseState(&mx, &my);
 				if (!mb)
@@ -506,7 +520,7 @@ void ui_list_process(pixel * vid_buf, int mx, int my, int mb, ui_list *ed)
 				sdl_blit(0, 0, (XRES+BARSIZE), YRES+MENUSIZE, vid_buf, (XRES+BARSIZE));
 				clearrect(vid_buf, ed->x-2, ystart-2, ed->w+4, (ed->count*16)+4);
 			}
-			while (!sdl_poll())
+			while (!sdl_poll_ui())
 			{
 				mb = SDL_GetMouseState(&mx, &my);
 				if (!mb)
@@ -901,14 +915,14 @@ void error_ui(pixel *vid_buf, int err, char *txt)
 	if (y0+50+textheight>YRES)
 		textheight = YRES-50-y0;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -937,7 +951,7 @@ void error_ui(pixel *vid_buf, int err, char *txt)
 
 	free(msg);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -968,14 +982,14 @@ char *input_ui(pixel *vid_buf, char *title, char *prompt, char *text, char *shad
 	ed.multiline = 0;
 	strncpy(ed.str, text, 254);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1006,7 +1020,7 @@ char *input_ui(pixel *vid_buf, char *title, char *prompt, char *text, char *shad
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1059,14 +1073,14 @@ void prop_edit_ui(pixel *vid_buf, int x, int y)
 	strncpy(ed2.str, "0", 254);
 	strncpy(ed.str, "ctype", 254);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1204,7 +1218,7 @@ void prop_edit_ui(pixel *vid_buf, int x, int y)
 		flood_prop(x, y, propoffset, &valueui, 0);
 	}
 exit:
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1216,14 +1230,14 @@ void info_ui(pixel *vid_buf, char *top, char *txt)
 {
 	int x0=(XRES-240)/2,y0=(YRES-MENUSIZE)/2,b=1,bq,mx,my;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1247,7 +1261,7 @@ void info_ui(pixel *vid_buf, char *top, char *txt)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1295,14 +1309,14 @@ void copytext_ui(pixel *vid_buf, char *top, char *txt, char *copytxt)
 	ed.state = 0;
 	strcpy(ed.text, copytxt);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1331,7 +1345,7 @@ void copytext_ui(pixel *vid_buf, char *top, char *txt, char *copytxt)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1350,14 +1364,14 @@ int confirm_ui(pixel *vid_buf, char *top, char *msg, char *btn)
 	if (y0+50+textheight>YRES)
 		textheight = YRES-50-y0;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1393,7 +1407,7 @@ int confirm_ui(pixel *vid_buf, char *top, char *msg, char *btn)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1409,7 +1423,7 @@ void login_ui(pixel *vid_buf)
 	ui_edit ed1,ed2;
 	char *res;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1438,7 +1452,7 @@ void login_ui(pixel *vid_buf)
 	strcpy(ed2.str, "");
 
 	fillrect(vid_buf, -1, -1, XRES+BARSIZE, YRES+MENUSIZE, 0, 0, 0, 192);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1579,14 +1593,14 @@ int stamp_ui(pixel *vid_buf)
 	// stamp_count-1 to avoid an extra page when there are per_page stamps on each page
 	page_count = (stamp_count-1)/per_page+1;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1697,7 +1711,7 @@ int stamp_ui(pixel *vid_buf)
 		}
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1727,7 +1741,7 @@ void tag_list_ui(pixel *vid_buf)
 	strcpy(ed.str, "");
 
 	fillrect(vid_buf, -1, -1, XRES, YRES+MENUSIZE, 0, 0, 0, 192);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -1842,7 +1856,7 @@ void tag_list_ui(pixel *vid_buf)
 			ed.focus = 0;
 		}
 	}
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1866,7 +1880,7 @@ int save_name_ui(pixel *vid_buf)
 
 	th = build_thumb(&ths, 0);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -1915,7 +1929,7 @@ int save_name_ui(pixel *vid_buf)
 
 	memcpy(old_vid, vid_buf, ((XRES+BARSIZE)*(YRES+MENUSIZE))*PIXELSIZE);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -2009,13 +2023,13 @@ void menu_ui(pixel *vid_buf, int i, int *sl, int *sr)
 	fillrect(vid_buf, -1, -1, XRES+1, YRES+MENUSIZE, 0, 0, 0, 192);
 	memcpy(old_vid, vid_buf, ((XRES+BARSIZE)*(YRES+MENUSIZE))*PIXELSIZE);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 	    if (i==SC_TOOL)
         {
@@ -2364,7 +2378,7 @@ void menu_ui(pixel *vid_buf, int i, int *sl, int *sr)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -3541,7 +3555,7 @@ int search_ui(pixel *vid_buf)
 
 	do_open = 0;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -3565,7 +3579,7 @@ int search_ui(pixel *vid_buf)
 
 	sdl_wheel = 0;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		uih = 0;
 		bq = b;
@@ -4251,13 +4265,13 @@ int report_ui(pixel* vid_buf, char *save_id)
 	strcpy(ed.str, "");
 
 	fillrect(vid_buf, -1, -1, XRES+BARSIZE, YRES+MENUSIZE, 0, 0, 0, 192);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
-	while (!sdl_poll()) {
+	while (!sdl_poll_ui()) {
 		fillrect(vid_buf, 200, 150, (XRES+BARSIZE-400), (YRES+MENUSIZE-300), 0,0,0, 255);
 		drawrect(vid_buf, 200, 150, (XRES+BARSIZE-400), (YRES+MENUSIZE-300), 255, 255, 255, 255);
 
@@ -4312,7 +4326,7 @@ int open_ui(pixel *vid_buf, char *save_id, char *save_date)
 	time_t http_last_use = HTTP_TIMEOUT,  http_last_use_2 = HTTP_TIMEOUT,  http_last_use_3 = HTTP_TIMEOUT;
 	pixel *save_pic;// = malloc((XRES/2)*(YRES/2));
 	pixel *save_pic_thumb = NULL;
-	char *thumb_data = NULL;
+	void *thumb_data = NULL;
 	char viewcountbuffer[11];
 	int thumb_data_size = 0;
 	ui_edit ed;
@@ -4350,7 +4364,7 @@ int open_ui(pixel *vid_buf, char *save_id, char *save_date)
 
 	memcpy(old_vid, vid_buf, ((XRES+BARSIZE)*(YRES+MENUSIZE))*PIXELSIZE);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -4437,7 +4451,7 @@ int open_ui(pixel *vid_buf, char *save_id, char *save_date)
 	active = 1;
 	active_2 = 1;
 	active_3 = 1;
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -4812,7 +4826,7 @@ int open_ui(pixel *vid_buf, char *save_id, char *save_date)
 			lasttime++;
 	}
 	//Prevent those mouse clicks being passed down.
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -5645,7 +5659,7 @@ char *console_ui(pixel *vid_buf,char error[255],char console_more) {
 		fillrect(old_buf, -1, -1+cc, XRES+BARSIZE, 2, 0, 0, 0, 160-(cc*2));
 		cc++;
 	}
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		mx /= sdl_scale;
@@ -5846,7 +5860,7 @@ unsigned int decorations_ui(pixel *vid_buf,int *bsx,int *bsy, unsigned int saved
 
 
 	memcpy(old_buf,vid_buf,(XRES+BARSIZE)*YRES*PIXELSIZE);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -6480,7 +6494,7 @@ int save_filename_ui(pixel *vid_buf)
 		ed.cursor = strlen(ed.str);
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -6492,7 +6506,7 @@ int save_filename_ui(pixel *vid_buf)
 
 	memcpy(old_vid, vid_buf, ((XRES+BARSIZE)*(YRES+MENUSIZE))*PIXELSIZE);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -6570,7 +6584,7 @@ int save_filename_ui(pixel *vid_buf)
 	}
 
 savefin:
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -6615,7 +6629,7 @@ void catalogue_ui(pixel * vid_buf)
 
 	saves = get_local_saves(LOCAL_SAVE_DIR PATH_SEP, NULL, &rescount);
 	cssave = csave = saves;
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -6623,7 +6637,7 @@ void catalogue_ui(pixel * vid_buf)
 	}
 
 	fillrect(vid_buf, -1, -1, XRES+BARSIZE, YRES+MENUSIZE, 0, 0, 0, 192);
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		mx /= sdl_scale;
@@ -6802,7 +6816,7 @@ void catalogue_ui(pixel * vid_buf)
 			break;
 	}
 openfin:
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -6961,14 +6975,14 @@ void render_ui(pixel * vid_buf, int xcoord, int ycoord, int orientation)
 	o_vid_buf = calloc((YRES+MENUSIZE) * (XRES+BARSIZE), PIXELSIZE);
 	memcpy(o_vid_buf, vid_buf, ((YRES+MENUSIZE) * (XRES+BARSIZE)) * PIXELSIZE);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -7126,7 +7140,7 @@ void render_ui(pixel * vid_buf, int xcoord, int ycoord, int orientation)
 
 	free(display_cb);
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -7179,14 +7193,14 @@ void simulation_ui(pixel * vid_buf)
 	cb6.focus = 0;
 	cb6.checked = water_equal_test;
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);
@@ -7268,7 +7282,7 @@ void simulation_ui(pixel * vid_buf)
 			stop_grav_async();
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
@@ -7327,14 +7341,14 @@ void cfancy_ui(pixel *vid_buf)
 	box_B.multiline = 0;
 	box_B.cursor = 0;
 
-    while (!sdl_poll())
+    while (!sdl_poll_ui())
 	{
 		b = SDL_GetMouseState(&mx, &my);
 		if (!b)
 			break;
 	}
 
-	while (!sdl_poll())
+	while (!sdl_poll_ui())
 	{
 		bq = b;
 		b = SDL_GetMouseState(&mx, &my);

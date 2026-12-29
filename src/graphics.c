@@ -74,11 +74,13 @@ void init_display_modes()
 {
 	int i;
 	display_modes = calloc(1, sizeof(unsigned int));
-	render_modes = calloc(2, sizeof(unsigned int));
+	render_modes = calloc(4, sizeof(unsigned int));
 
 	display_modes[0] = 0;
-	render_modes[0] = RENDER_FIRE;
-	render_modes[1] = 0;
+	render_modes[0] = RENDER_EFFE;
+	render_modes[1] = RENDER_GLOW;
+	render_modes[2] = RENDER_FIRE;
+	render_modes[3] = 0;
 
 	display_mode = 0;
 	i = 0;
@@ -455,6 +457,16 @@ void sdl_blit_1(int x, int y, int w, int h, pixel *src, int pitch)
 		if (SDL_LockSurface(sdl_scrn)<0)
 			return;
 	dst=(pixel *)sdl_scrn->pixels+y*sdl_scrn->pitch/PIXELSIZE+x;
+#ifdef __EMSCRIPTEN__
+	for (j=0; j<h; j++)
+	{
+		int i;
+		for (i=0; i<w; i++)
+			dst[i] = PIXR(src[i]) | (PIXG(src[i])<<8) | (PIXB(src[i])<<16) | 0xFF000000;
+		dst+=sdl_scrn->pitch/PIXELSIZE;
+		src+=pitch;
+	}
+#else
 	if (SDL_MapRGB(sdl_scrn->format,0x33,0x55,0x77)!=PIXPACK(0x335577))
 	{
 		//pixel format conversion
@@ -483,6 +495,7 @@ void sdl_blit_1(int x, int y, int w, int h, pixel *src, int pitch)
 			src+=pitch;
 		}
 	}
+#endif
 	if (SDL_MUSTLOCK(sdl_scrn))
 		SDL_UnlockSurface(sdl_scrn);
 	SDL_UpdateRect(sdl_scrn,0,0,0,0);
@@ -497,6 +510,23 @@ void sdl_blit_2(int x, int y, int w, int h, pixel *src, int pitch)
 		if (SDL_LockSurface(sdl_scrn)<0)
 			return;
 	dst=(pixel *)sdl_scrn->pixels+y*sdl_scrn->pitch/PIXELSIZE+x;
+#ifdef __EMSCRIPTEN__
+	for (j=0; j<h; j++)
+	{
+		for (k=0; k<sdl_scale; k++)
+		{
+			for (i=0; i<w; i++)
+			{
+				pixel px = src[i];
+				px = PIXR(px) | (PIXG(px)<<8) | (PIXB(px)<<16) | 0xFF000000;
+				dst[i*2]=px;
+				dst[i*2+1]=px;
+			}
+			dst+=sdl_scrn->pitch/PIXELSIZE;
+		}
+		src+=pitch;
+	}
+#else
 	if (SDL_MapRGB(sdl_scrn->format,0x33,0x55,0x77)!=PIXPACK(0x335577))
 	{
 		//pixel format conversion
@@ -536,6 +566,7 @@ void sdl_blit_2(int x, int y, int w, int h, pixel *src, int pitch)
 			src+=pitch;
 		}
 	}
+#endif
 	if (SDL_MUSTLOCK(sdl_scrn))
 		SDL_UnlockSurface(sdl_scrn);
 	SDL_UpdateRect(sdl_scrn,0,0,0,0);

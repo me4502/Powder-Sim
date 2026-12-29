@@ -8,7 +8,9 @@
 #endif
 
 #define GPUR
+#ifndef __EMSCRIPTEN__
 #define MT
+#endif
 
 //VersionInfoStart
 #define SAVE_VERSION 70
