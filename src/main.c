@@ -40,6 +40,7 @@
 #include <pthread.h>
 #else
 #include <emscripten.h>
+#include <emscripten/html5.h>
 #endif
 
 #ifdef WIN32
@@ -159,12 +160,12 @@ static const char *it_msg =
     "Use 'S' to save parts of the window as 'stamps'.\n"
     "'L' will load the most recent stamp, 'K' shows a library of stamps you saved.\n"
     "\n"
-    "\boPowder Sim Contributors:\bg Maddy \"me4502\", Vanquish349, Randalserrano And Antonvrg\n"
+    "\boPowder Sim Contributors:\bg Me4502, Vanquish349, Randalserrano And Antonvrg\n"
     "Font 'installer' orignaly by Milan Zrnic\n\n"
 
     "\boPowder Toy Contributors: \bgStanislaw K Skowronek (\brhttp://powder.unaligned.org\bg,\n \bbirc.unaligned.org #wtf\bg),"
     "\bgSimon Robertshaw, Skresanov Savely, cracker64, Catelite,\n Bryan Hoyle, Nathan Cousins, jacksonmj,"
-	"\bgLieuwe Mosch, Anthony Boot,\n Maddy \"me4502\", MaksProg\n"
+	"\bgLieuwe Mosch, Anthony Boot,\n Me4502, MaksProg\n"
     "\n"
     "\bgTo use online features such as saving, you need to register at:\n \brhttp://powdertoy.co.uk/Register.html"
     ;
@@ -1522,7 +1523,7 @@ int main(int argc, char *argv[])
 	char coordtext[128] = "";
 	int currentTime = 0;
 	int FPS = 0, pastFPS = 0, elapsedTime = 0;
-	void *http_ver_check, *http_session_check = NULL;
+	void *http_ver_check = NULL, *http_session_check = NULL;
 	char *ver_data=NULL, *check_data=NULL, *tmp;
 	//char console_error[255] = "";
 	int result, i, j, bq, bc = 0, fire_fc=0, do_check=0, do_s_check=0, old_version=0, http_ret=0,http_s_ret=0, major, minor, buildnum, is_beta = 0, old_ver_len, new_message_len=0;
@@ -1619,6 +1620,20 @@ int main(int argc, char *argv[])
 
 	load_presets();
 
+#ifdef __EMSCRIPTEN__
+	{
+		double window_width, window_height;
+		sdl_scale = 1;
+		if (emscripten_get_element_css_size(EMSCRIPTEN_EVENT_TARGET_WINDOW,
+			&window_width, &window_height) == EMSCRIPTEN_RESULT_SUCCESS &&
+			window_width >= 2 * (XRES+BARSIZE) &&
+			window_height >= 2 * (YRES+MENUSIZE))
+		{
+			sdl_scale = 2;
+		}
+	}
+#endif
+
 	for (i=1; i<argc; i++)
 	{
 		if (!strncmp(argv[i], "scale:", 6))
@@ -1694,12 +1709,14 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
+#ifndef __EMSCRIPTEN__
 	http_ver_check = http_async_req_start(NULL, "http://" SERVER "/Update.api?Action=CheckVersion", NULL, 0, 0);
 	if (svf_login) {
 		http_auth_headers(http_ver_check, svf_user_id, NULL, svf_session_id); //Add authentication so beta checking can be done from user basis
 		http_session_check = http_async_req_start(NULL, "http://" SERVER "/Login.api?Action=CheckSession", NULL, 0, 0);
 		http_auth_headers(http_session_check, svf_user_id, NULL, svf_session_id);
 	}
+#endif
 #ifdef LUACONSOLE
 	luacon_eval("dofile(\"autorun.lua\")"); //Autorun lua script
 #endif
@@ -1916,6 +1933,7 @@ int main(int argc, char *argv[])
 			draw_debug_info(vid_buf, lm, lx, ly, x, y, line_x, line_y);
 		}
 
+#ifndef __EMSCRIPTEN__
 		if (http_ver_check)
 		{
 			if (!do_check && http_async_req_status(http_ver_check))
@@ -2047,6 +2065,7 @@ int main(int argc, char *argv[])
 			}
 			do_s_check = (do_s_check+1) & 15;
 		}
+#endif
 #ifdef LUACONSOLE
     if (luacon_quit) break;
 	if(sdl_key){
@@ -2085,6 +2104,7 @@ int main(int argc, char *argv[])
 			{
 				framerender = 1;
 			}
+#ifndef __EMSCRIPTEN__
 			if ((sdl_key=='l' || sdl_key=='k') && stamps[0].name[0])
 			{
 				if (load_mode)
@@ -2122,6 +2142,7 @@ int main(int argc, char *argv[])
 					it = 50;
 				save_mode = 1;
 			}
+#endif
 			//TODO: Superseded by new display mode switching, need some keyboard shortcuts
 			if (sdl_key=='1')
 			{
@@ -2784,6 +2805,7 @@ int main(int argc, char *argv[])
 
 		mx = x;
 		my = y;
+#ifndef __EMSCRIPTEN__
 		if (b && !bq && x>=(XRES-19-new_message_len)*sdl_scale &&
 		        x<=(XRES-14)*sdl_scale && y>=(YRES-37)*sdl_scale && y<=(YRES-24)*sdl_scale && svf_messages)
 		{
@@ -2850,8 +2872,37 @@ int main(int argc, char *argv[])
 			else
 				free(tmp);
 		}
+#endif
 		if (y>=sdl_scale*(YRES+(MENUSIZE-20))) //mouse checks for buttons at the bottom, to draw mouseover texts
 		{
+#ifdef __EMSCRIPTEN__
+			if (x>=((XRES+BARSIZE-(510-351))*sdl_scale) && x<((XRES+BARSIZE-(510-366))*sdl_scale))
+			{
+				db = 270;
+				if (da < 51)
+					da ++;
+			}
+			else if (x>=((XRES+BARSIZE-(510-367))*sdl_scale) && x<=((XRES+BARSIZE-(510-383))*sdl_scale))
+			{
+				db = 266;
+				if (da < 51)
+					da ++;
+			}
+			else if (x>=((XRES+BARSIZE-(510-494))*sdl_scale) && x<=((XRES+BARSIZE-(510-509))*sdl_scale))
+			{
+				db = sys_pause ? 264 : 263;
+				if (da < 51)
+					da ++;
+			}
+			else if (x>=((XRES+BARSIZE-(510-476))*sdl_scale) && x<=((XRES+BARSIZE-(510-491))*sdl_scale))
+			{
+				db = 267;
+				if (da < 51)
+					da ++;
+			}
+			else if (da > 0)
+				da --;
+#else
 			if (x>=189*sdl_scale && x<=202*sdl_scale && svf_login && svf_open && svf_myvote==0)
 			{
 				db = svf_own ? 275 : 272;
@@ -2948,6 +2999,7 @@ int main(int argc, char *argv[])
 			}
 			else if (da > 0)
 				da --;
+#endif
 		}
 		else if (da > 0)//fade away mouseover text
 			da --;
@@ -2970,17 +3022,17 @@ int main(int argc, char *argv[])
         {
             quickoptions_tooltip_fade_invert = 255;
             quickoptions_tooltip_fade = 0;
-            if (x > XRES+1 && x < XRES+15)
+            if (x > sdl_scale*(XRES+1) && x < sdl_scale*(XRES+15))
             {
-                if (y > 1 && y <15)
+                if (y > sdl_scale && y < sdl_scale*15)
                     quickoptions_menu(vid_buf,b,bq,x,y);
                 else quickoptions_shown = 0;
             }
             else quickoptions_shown = 0;
         } else if (menu_type && menu_show) {
-            if (x > XRES+1 && x < XRES+15)
+            if (x > sdl_scale*(XRES+1) && x < sdl_scale*(XRES+15))
             {
-                if (y > 1 && y <(14*9))
+                if (y > sdl_scale && y < sdl_scale*(14*9))
                     quickoptions_menu(vid_buf,b,bq,x,y);
                 else quickoptions_shown = 0;
             }
@@ -3090,6 +3142,7 @@ int main(int argc, char *argv[])
 			{
 				if (!lb)//mouse is NOT held down, so it is a first click
 				{
+#ifndef __EMSCRIPTEN__
 					if (x>=189 && x<=202 && svf_login && svf_open && svf_myvote==0 && svf_own==0)
 					{
 						if (execute_vote(vid_buf, svf_id, "Up"))
@@ -3106,6 +3159,7 @@ int main(int argc, char *argv[])
 					}
 					if (x>=219 && x<=(XRES+BARSIZE-(510-349)) && svf_login && svf_open)
 						tag_list_ui(vid_buf);
+#endif
 					if (x>=(XRES+BARSIZE-(510-351)) && x<(XRES+BARSIZE-(510-366)) && !bq)
 					{
 						//legacy_enable = !legacy_enable;
@@ -3133,6 +3187,7 @@ int main(int argc, char *argv[])
 						gravityMode = 0;
 						airMode = 0;
 					}
+#ifndef __EMSCRIPTEN__
 					if (x>=(XRES+BARSIZE-(510-385)) && x<=(XRES+BARSIZE-(510-476)))
 					{
 						login_ui(vid_buf);
@@ -3191,6 +3246,7 @@ int main(int argc, char *argv[])
 						parse_save(svf_last, svf_lsize, 1, 0, 0, bmap, fvx, fvy, signs, parts, pmap);
 						//sys_pause = tpval;
 					}
+#endif
 					if (x>=(XRES+BARSIZE-(510-476)) && x<=(XRES+BARSIZE-(510-491)) && !bq)
 					{
 						render_ui(vid_buf, XRES+BARSIZE-(510-491), YRES+(MENUSIZE-19), 3);
@@ -3207,6 +3263,7 @@ int main(int argc, char *argv[])
 				c = (b&1) ? sl : sr; //c is element to be spawned
 				su = c;
 
+#ifndef __EMSCRIPTEN__
 				if (c!=WL_SIGN+100 && c!=PT_FIGH)
 				{
 					if (!bq)
@@ -3230,6 +3287,7 @@ int main(int argc, char *argv[])
 								}
 							}
 				}
+#endif
 
 				if (c==WL_SIGN+100)
 				{

@@ -5,6 +5,12 @@
 #include <console.h>
 #include <luaconsole.h>
 #include <powdergraphics.h>
+#include <http.h>
+#ifdef WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
 
 lua_State *l;
 int step_functions[6] = {0, 0, 0, 0, 0, 0};

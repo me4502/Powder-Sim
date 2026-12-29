@@ -632,7 +632,7 @@ void kill_part(int i)//kills particle number i
 	y = (int)(parts[i].y+0.5f);
 #ifdef LUACONSOLE
 		if(!luacon_eraseevent(x, y, parts[i].type, LUACON_ERASE))
-			return 0;
+			return;
 #endif
 	if (parts[i].type == PT_STKM)
 	{
@@ -1281,7 +1281,7 @@ inline void delete_part(int x, int y, int flags)//calls kill_part with the parti
 
 #ifdef LUACONSOLE
 		if(!luacon_eraseevent(x, y, parts[i>>8].type, LUACON_BERASE))
-			return 0;
+			return;
 #endif
 	if (!(flags&BRUSH_SPECIFIC_DELETE) || parts[i>>8].type==SLALT || SLALT==0)//specific deletiom
 	{

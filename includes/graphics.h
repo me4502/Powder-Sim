@@ -113,8 +113,8 @@ pixel *rescale_img(pixel *src, int sw, int sh, int *qw, int *qh, int f);
 void render_gravlensing(pixel *src, pixel * dst);
 
 void sdl_blit_1(int x, int y, int w, int h, pixel *src, int pitch);
-
 void sdl_blit_2(int x, int y, int w, int h, pixel *src, int pitch);
+void dump_frame(pixel *src, int w, int h, int pitch);
 
 void sdl_blit(int x, int y, int w, int h, pixel *src, int pitch);
 

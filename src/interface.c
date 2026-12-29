@@ -786,6 +786,10 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 	int c;
     gradient_fill(vid_buf, 0,YRES+(MENUSIZE-16),XRES + MENUSIZE,MENUSIZE/2+8,PIXR(gradCol),PIXG(gradCol),PIXB(gradCol),255,0,0,0,1);
     //the open browser button
+#ifdef __EMSCRIPTEN__
+	drawtext(vid_buf, 4, YRES+(MENUSIZE-14), "\x81", 128, 128, 128, 255);
+	drawrect(vid_buf, 1, YRES+(MENUSIZE-16), 16, 14, 128, 128, 128, 255);
+#else
 	if(alternate)
 	{
 		fillrect(vid_buf, 0, YRES+(MENUSIZE-16)-1, 18, 16, 255, 255, 255, 255);
@@ -794,23 +798,38 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 		drawtext(vid_buf, 4, YRES+(MENUSIZE-14), "\x81", 255, 255, 255, 255);
 		drawrect(vid_buf, 1, YRES+(MENUSIZE-16), 16, 14, 255, 255, 255, 255);
 	}
+#endif
 
 	// the reload button
+#ifdef __EMSCRIPTEN__
+	c = 128;
+#else
 	c = (svf_open || svf_fileopen) ? 255 : 128;
+#endif
 	drawtext(vid_buf, 23, YRES+(MENUSIZE-14), "\x91", c, c, c, 255);
 	drawrect(vid_buf, 19, YRES+(MENUSIZE-16), 16, 14, c, c, c, 255);
 
 	// the save sim button
 	if(alternate)
 	{
+#ifdef __EMSCRIPTEN__
+		fillrect(vid_buf, 36, YRES+(MENUSIZE-16)-1, 152, 16, 64, 64, 64, 255);
+		drawtext(vid_buf, 40, YRES+(MENUSIZE-14), "\x82", 160, 160, 160, 255);
+		drawtext(vid_buf, 58, YRES+(MENUSIZE-12), "[save to disk]", 160, 160, 160, 255);
+#else
 		fillrect(vid_buf, 36, YRES+(MENUSIZE-16)-1, 152, 16, 255, 255, 255, 255);
 		drawtext(vid_buf, 40, YRES+(MENUSIZE-14), "\x82", 0, 0, 0, 255);
 		if(svf_fileopen)
 			drawtext(vid_buf, 58, YRES+(MENUSIZE-12), svf_filename, 0, 0, 0, 255);
 		else
 			drawtext(vid_buf, 58, YRES+(MENUSIZE-12), "[save to disk]", 0, 0, 0, 255);
+#endif
 	} else {
+#ifdef __EMSCRIPTEN__
+		c = 128;
+#else
 		c = svf_login ? 255 : 128;
+#endif
 		drawtext(vid_buf, 40, YRES+(MENUSIZE-14), "\x82", c, c, c, 255);
 		if (svf_open)
 			drawtextmax(vid_buf, 58, YRES+(MENUSIZE-12), 125, svf_name, c, c, c, 255);
@@ -821,12 +840,17 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 			drawdots(vid_buf, 55, YRES+(MENUSIZE-15), 12, c, c, c, 255);
 	}
 
+#ifdef __EMSCRIPTEN__
+	c = 128;
+#else
 	c = (svf_login && svf_open) ? 255 : 128;
+#endif
 
 	//the vote buttons
 	drawrect(vid_buf, 189, YRES+(MENUSIZE-16), 14, 14, c, c, c, 255);
 	drawrect(vid_buf, 203, YRES+(MENUSIZE-16), 14, 14, c, c, c, 255);
 
+#ifndef __EMSCRIPTEN__
 	if (svf_myvote==1 && (svf_login && svf_open))
 	{
 		fillrect(vid_buf, 189, YRES+(MENUSIZE-16), 14, 14, 0, 108, 10, 255);
@@ -837,6 +861,10 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 	}
 	drawtext(vid_buf, 192, YRES+(MENUSIZE-12), "\xCB", 0, 187, 18, c);
 	drawtext(vid_buf, 205, YRES+(MENUSIZE-14), "\xCA", 187, 40, 0, c);
+#else
+	drawtext(vid_buf, 192, YRES+(MENUSIZE-12), "\xCB", c, c, c, 255);
+	drawtext(vid_buf, 205, YRES+(MENUSIZE-14), "\xCA", c, c, c, 255);
+#endif
 
 	//the tags button
 	drawtext(vid_buf, 222, YRES+(MENUSIZE-15), "\x83", c, c, c, 255);
@@ -852,12 +880,17 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 	drawrect(vid_buf, XRES-143+BARSIZE/*367*/, YRES+(MENUSIZE-16), 16, 14, 255, 255, 255, 255);
 
 	//the login button
-	drawtext(vid_buf, XRES-122+BARSIZE/*388*/, YRES+(MENUSIZE-13), "\x84", 255, 255, 255, 255);
+#ifdef __EMSCRIPTEN__
+	c = 128;
+#else
+	c = 255;
+#endif
+	drawtext(vid_buf, XRES-122+BARSIZE/*388*/, YRES+(MENUSIZE-13), "\x84", c, c, c, 255);
 	if (svf_login)
-		drawtextmax(vid_buf, XRES-104+BARSIZE/*406*/, YRES+(MENUSIZE-12), 66, svf_user, 255, 255, 255, 255);
+		drawtextmax(vid_buf, XRES-104+BARSIZE/*406*/, YRES+(MENUSIZE-12), 66, svf_user, c, c, c, 255);
 	else
-		drawtext(vid_buf, XRES-104+BARSIZE/*406*/, YRES+(MENUSIZE-12), "[sign in]", 255, 255, 255, 255);
-	drawrect(vid_buf, XRES-125+BARSIZE/*385*/, YRES+(MENUSIZE-16), 91, 14, 255, 255, 255, 255);
+		drawtext(vid_buf, XRES-104+BARSIZE/*406*/, YRES+(MENUSIZE-12), "[sign in]", c, c, c, 255);
+	drawrect(vid_buf, XRES-125+BARSIZE/*385*/, YRES+(MENUSIZE-16), 91, 14, c, c, c, 255);
 
 	//te pause button
 	if (sys_pause)
@@ -884,6 +917,7 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 	drawrect(vid_buf, XRES-32+BARSIZE/*478*/, YRES+(MENUSIZE-16), 14, 14, 255, 255, 255, 255);
 
 	// special icons for admin/mods
+#ifndef __EMSCRIPTEN__
 	if (svf_admin)
 	{
 		drawtext(vid_buf, XRES-45+BARSIZE/*463*/, YRES+(MENUSIZE-14), "\xC9", 232, 127, 35, 255);
@@ -896,6 +930,7 @@ void draw_svf_ui(pixel *vid_buf, int alternate)// all the buttons at the bottom
 		drawtext(vid_buf, XRES-45+BARSIZE/*463*/, YRES+(MENUSIZE-14), "\xC7", 255, 255, 255, 255);
 	}//else if(amd)
 	//	drawtext(vid_buf, XRES-45/*465*/, YRES+(MENUSIZE-15), "\x97", 0, 230, 153, 255); Why is this here?
+#endif
 }
 
 void error_ui(pixel *vid_buf, int err, char *txt)
@@ -7230,7 +7265,11 @@ void simulation_ui(pixel * vid_buf)
 		draw_line(vid_buf, x0, y0+138, x0+xsize, y0+138, 150, 150, 150, XRES+BARSIZE);
 
 		drawtext(vid_buf, x0+8, y0+144, "Large window", 255, 255, 255, 255);
+#ifdef __EMSCRIPTEN__
+		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+144, "Double window size if the browser has room", 255, 255, 255, 180);
+#else
 		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+144, "Double window size for small screens", 255, 255, 255, 180);
+#endif
 
 		drawtext(vid_buf, x0+8, y0+158, "Fullscreen", 255, 255, 255, 255);
 		drawtext(vid_buf, x0+12+textwidth("Fullscreen"), y0+158, "Fill the entire screen", 255, 255, 255, 180);
