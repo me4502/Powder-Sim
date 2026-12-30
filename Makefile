@@ -15,7 +15,7 @@ FLAGS_DBUG := -Wall -pg -g
 COMPILER := gcc
 LINUX_TARG := powder-64-sse2 powder-sse powder-sse2
 WIN32_TARG := powder-sse.exe powder-sse2.exe
-WIN64_TARG := powder-64-sse2.exe
+WIN64_TARG := powder-64-sse2.exe powder-64-sse3.exe
 
 CC := gcc
 CC_WIN := i686-w64-mingw32-gcc
@@ -39,6 +39,7 @@ powder-sse3.exe: build/powder-sse3.exe
 powder-sse2.exe: build/powder-sse2.exe
 powder-sse.exe: build/powder-sse.exe
 powder-64-sse2.exe: build/powder-64-sse2.exe
+powder-64-sse3.exe: build/powder-64-sse3.exe
 
 # general compiler flags
 build/powder build/powder-lua: CFLAGS += -DINTERNAL -DLIN64 $(OFLAGS)
@@ -47,13 +48,14 @@ build/powder-sse3 build/powder-sse2 build/powder-sse build/powder-sse3-opengl: C
 build/powder-64-sse3 build/powder-64-sse2 build/powder-64-sse3-opengl: CFLAGS += -m64 -DLIN64 $(OFLAGS)
 build/powder-debug-64: CFLAGS += -m64 -DLIN64 $(FLAGS_DBUG)
 build/powder-sse3.exe build/powder-sse2.exe build/powder-sse.exe: CFLAGS += -mwindows -DWIN32 $(OFLAGS)
-build/powder-64-sse2.exe: CFLAGS += -mwindows -DWIN32 $(OFLAGS) -march=x86-64 -mtune=generic
+build/powder-64-sse2.exe build/powder-64-sse3.exe: CFLAGS += -mwindows -DWIN32 $(OFLAGS) -march=x86-64 -mtune=generic
 build/powder-64-sse3-opengl build/powder-sse3-opengl: CFLAGS += -DOGLR -DPIX32OGL -DPIXALPHA
 
 # SSE flags:
 build/powder build/powder-sse3 build/powder-sse3-opengl build/powder-64-sse3 build/powder-64-sse3-opengl build/powder-debug build/powder-debug-64 build/powder-sse3.exe build/powder-lua: CFLAGS += -march=native -DX86 -DX86_SSE3 -msse3
 build/powder-sse2 build/powder-64-sse2 build/powder-sse2.exe: CFLAGS += -march=native -DX86 -DX86_SSE2 -msse2
 build/powder-64-sse2.exe: CFLAGS += -DX86 -DX86_SSE2 -msse2
+build/powder-64-sse3.exe: CFLAGS += -DX86 -DX86_SSE3 -msse3
 build/powder-sse build/powder-sse.exe: CFLAGS += -march=native -DX86 -DX86_SSE
 
 # libs:
@@ -71,6 +73,10 @@ build/powder-64-sse2.exe: LIBS += $(LFLAGS_WIN)
 build/powder-64-sse2.exe: EXTRA_OBJS += build/obj/powder-res-64.o
 build/powder-64-sse2.exe: CC := $(CC_WIN64)
 build/powder-64-sse2.exe: build/obj/powder-res-64.o
+build/powder-64-sse3.exe: LIBS += $(LFLAGS_WIN)
+build/powder-64-sse3.exe: EXTRA_OBJS += build/obj/powder-res-64.o
+build/powder-64-sse3.exe: CC := $(CC_WIN64)
+build/powder-64-sse3.exe: build/obj/powder-res-64.o
 
 build/powder: $(patsubst build/obj/%.o,build/obj/%.powder.o,$(OBJS))
 	$(CC) $(CFLAGS) $(LDFLAGS) $(EXTRA_OBJS) $(patsubst build/obj/%.o,build/obj/%.powder.o,$(OBJS)) $(LIBS) -o $@ -ggdb
@@ -160,6 +166,13 @@ build/powder-64-sse2.exe: $(patsubst build/obj/%.o,build/obj/%.powder-64-sse2.ex
 	$(WIN64_STRIP) $@
 	chmod 0644 $@
 build/obj/%.powder-64-sse2.exe.o: src/%.c $(HEADERS)
+	$(CC) -c $(CFLAGS) -o $@ $<
+
+build/powder-64-sse3.exe: $(patsubst build/obj/%.o,build/obj/%.powder-64-sse3.exe.o,$(OBJS))
+	$(CC) $(CFLAGS) $(LDFLAGS) $(EXTRA_OBJS) $(patsubst build/obj/%.o,build/obj/%.powder-64-sse3.exe.o,$(OBJS)) $(LIBS) -o $@
+	$(WIN64_STRIP) $@
+	chmod 0644 $@
+build/obj/%.powder-64-sse3.exe.o: src/%.c $(HEADERS)
 	$(CC) -c $(CFLAGS) -o $@ $<
 
 

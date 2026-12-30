@@ -456,9 +456,16 @@ void *build_save(int *size, int orig_x0, int orig_y0, int orig_w, int orig_h, un
 	for (j=0; j<w*h; j++)
 	{
 		i = m[j];
-		if (i && (parts[i-1].type==PT_PBCN)) {
+		if (i && (parts[i-1].type==PT_PBCN || parts[i-1].type==PT_WATR || parts[i-1].type==PT_DSTW)) {
 			//Save tmp2
-			d[p++] = parts[i-1].tmp2;
+			int tmp2 = parts[i-1].tmp2;
+			if (parts[i-1].type!=PT_PBCN)
+			{
+				// Isotope conversion only tests whether water tmp2 exceeds 50.
+				if (tmp2 < 0) tmp2 = 0;
+				if (tmp2 > 255) tmp2 = 255;
+			}
+			d[p++] = tmp2;
 		}
 	}
 	for (j=0; j<w*h; j++)
@@ -507,7 +514,7 @@ void *build_save(int *size, int orig_x0, int orig_y0, int orig_w, int orig_h, un
 	for (j=0; j<w*h; j++)
 	{
 		i = m[j];
-		if (i && (parts[i-1].type==PT_CLNE || parts[i-1].type==PT_PCLN || parts[i-1].type==PT_BCLN || parts[i-1].type==PT_SPRK || parts[i-1].type==PT_LAVA || parts[i-1].type==PT_PIPE || parts[i-1].type==PT_LIFE || parts[i-1].type==PT_PBCN || parts[i-1].type==PT_WIRE || parts[i-1].type==PT_STOR || parts[i-1].type==PT_CONV || parts[i-1].type==PT_NBLE || parts[i-1].type==PT_FIRE || parts[i-1].type==PT_GAS))
+		if (i && (parts[i-1].type==PT_CLNE || parts[i-1].type==PT_PCLN || parts[i-1].type==PT_BCLN || parts[i-1].type==PT_SPRK || parts[i-1].type==PT_LAVA || parts[i-1].type==PT_PIPE || parts[i-1].type==PT_LIFE || parts[i-1].type==PT_PBCN || parts[i-1].type==PT_WIRE || parts[i-1].type==PT_STOR || parts[i-1].type==PT_CONV || parts[i-1].type==PT_NBLE || parts[i-1].type==PT_FIRE || parts[i-1].type==PT_GAS || parts[i-1].type==PT_H2))
 			d[p++] = parts[i-1].ctype;
 	}
 
@@ -817,7 +824,7 @@ int parse_save(void *save, int size, int replace, int x0, int y0, unsigned char 
     {
         i = m[j];
         ty = d[pty+j];
-        if (i && ty==PT_PBCN)
+        if (i && (ty==PT_PBCN || (ver>=71 && (ty==PT_WATR || ty==PT_DSTW))))
         {
             if (p >= size)
                 goto corrupt;
@@ -936,7 +943,7 @@ int parse_save(void *save, int size, int replace, int x0, int y0, unsigned char 
 		int gnum = 0;
 		i = m[j];
 		ty = d[pty+j];
-		if (i && (ty==PT_CLNE || ty==PT_PCLN || ty==PT_BCLN || ty==PT_SPRK || ty==PT_LAVA || ty==PT_PIPE || ty==PT_LIFE || ty==PT_PBCN || ty==PT_WIRE || ty==PT_STOR || ty==PT_CONV || ty==PT_NBLE || ty==PT_GAS || ty==PT_FIRE))
+		if (i && (ty==PT_CLNE || ty==PT_PCLN || ty==PT_BCLN || ty==PT_SPRK || ty==PT_LAVA || ty==PT_PIPE || ty==PT_LIFE || ty==PT_PBCN || ty==PT_WIRE || ty==PT_STOR || ty==PT_CONV || ty==PT_NBLE || ty==PT_GAS || ty==PT_FIRE || (ver>=71 && ty==PT_H2)))
 		{
 			if (p >= size)
 				goto corrupt;
