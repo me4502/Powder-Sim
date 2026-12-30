@@ -20,6 +20,9 @@
 #include <console.h>
 #include "gravity.h"
 #include <images.h>
+#ifdef WIN32
+#include <direct.h>
+#endif
 #if defined(WIN32) && !defined(__GNUC__)
 #include <io.h>
 #else
@@ -6912,6 +6915,15 @@ void drawIcon(pixel * vid_buf, int x, int y, int cmode)
 		drawtext(vid_buf, x, y, "\xD4", 255, 55, 55, 255);
 		drawtext(vid_buf, x, y, "\xD5", 55, 255, 55, 255);
 		break;
+	case 0xE2:
+		drawtext(vid_buf, x, y, "\xE2", 255, 255, 200, 255);
+		break;
+	case 0xE3:
+		drawtext(vid_buf, x, y, "\xE3", 255, 255, 200, 255);
+		break;
+	case 0xE4:
+		drawtext(vid_buf, x, y, "\xE4", 255, 255, 200, 255);
+		break;
 	}
 }
 
@@ -7188,7 +7200,7 @@ void render_ui(pixel * vid_buf, int xcoord, int ycoord, int orientation)
 void simulation_ui(pixel * vid_buf)
 {
 	int xsize = 360;
-	int ysize = 192;
+	int ysize = 220;
 	int x0=(XRES-xsize)/2,y0=(YRES-MENUSIZE-ysize)/2,b=1,bq,mx,my;
 	int new_scale, new_kiosk;
 	ui_checkbox cb;
@@ -7197,6 +7209,7 @@ void simulation_ui(pixel * vid_buf)
 	ui_checkbox cb4;
 	ui_checkbox cb5;
 	ui_checkbox cb6;
+	ui_checkbox cb7;
 
 	cb.x = x0+xsize-16;		//Heat simulation
 	cb.y = y0+23;
@@ -7209,12 +7222,12 @@ void simulation_ui(pixel * vid_buf)
 	cb2.checked = ngrav_enable;
 
 	cb3.x = x0+xsize-16;	//Large window
-	cb3.y = y0+143;
+	cb3.y = y0+171;
 	cb3.focus = 0;
 	cb3.checked = (sdl_scale==2)?1:0;
 
 	cb4.x = x0+xsize-16;	//Fullscreen
-	cb4.y = y0+157;
+	cb4.y = y0+185;
 	cb4.focus = 0;
 	cb4.checked = (kiosk_enable==1)?1:0;
 
@@ -7227,6 +7240,11 @@ void simulation_ui(pixel * vid_buf)
 	cb6.y = y0+107;
 	cb6.focus = 0;
 	cb6.checked = water_equal_test;
+
+	cb7.x = x0+xsize-16;	//Noble gas symbols
+	cb7.y = y0+135;
+	cb7.focus = 0;
+	cb7.checked = chem;
 
 	while (!sdl_poll_ui())
 	{
@@ -7262,17 +7280,20 @@ void simulation_ui(pixel * vid_buf)
 		drawtext(vid_buf, x0+12+textwidth("Water Equalization Test"), y0+110, "Introduced in version 61.", 255, 255, 255, 180);
 		drawtext(vid_buf, x0+12, y0+124, "May lag with lots of water.", 255, 255, 255, 120);
 
-		draw_line(vid_buf, x0, y0+138, x0+xsize, y0+138, 150, 150, 150, XRES+BARSIZE);
+		drawtext(vid_buf, x0+8, y0+138, "Noble gas symbols", 255, 255, 255, 255);
+		drawtext(vid_buf, x0+12, y0+152, "Use chemical symbols in the element palette.", 255, 255, 255, 120);
 
-		drawtext(vid_buf, x0+8, y0+144, "Large window", 255, 255, 255, 255);
+		draw_line(vid_buf, x0, y0+166, x0+xsize, y0+166, 150, 150, 150, XRES+BARSIZE);
+
+		drawtext(vid_buf, x0+8, y0+172, "Large window", 255, 255, 255, 255);
 #ifdef __EMSCRIPTEN__
-		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+144, "Double window size if the browser has room", 255, 255, 255, 180);
+		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+172, "Double window size if the browser has room", 255, 255, 255, 180);
 #else
-		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+144, "Double window size for small screens", 255, 255, 255, 180);
+		drawtext(vid_buf, x0+12+textwidth("Large window"), y0+172, "Double window size for small screens", 255, 255, 255, 180);
 #endif
 
-		drawtext(vid_buf, x0+8, y0+158, "Fullscreen", 255, 255, 255, 255);
-		drawtext(vid_buf, x0+12+textwidth("Fullscreen"), y0+158, "Fill the entire screen", 255, 255, 255, 180);
+		drawtext(vid_buf, x0+8, y0+186, "Fullscreen", 255, 255, 255, 255);
+		drawtext(vid_buf, x0+12+textwidth("Fullscreen"), y0+186, "Fill the entire screen", 255, 255, 255, 180);
 
 		//TODO: Options for Air and Normal gravity
 		//Maybe save/load defaults too.
@@ -7286,6 +7307,7 @@ void simulation_ui(pixel * vid_buf)
 		ui_checkbox_draw(vid_buf, &cb4);
 		ui_checkbox_draw(vid_buf, &cb5);
 		ui_checkbox_draw(vid_buf, &cb6);
+		ui_checkbox_draw(vid_buf, &cb7);
 		sdl_blit(0, 0, (XRES+BARSIZE), YRES+MENUSIZE, vid_buf, (XRES+BARSIZE));
 		ui_checkbox_process(mx, my, b, bq, &cb);
 		ui_checkbox_process(mx, my, b, bq, &cb2);
@@ -7293,6 +7315,7 @@ void simulation_ui(pixel * vid_buf)
 		ui_checkbox_process(mx, my, b, bq, &cb4);
 		ui_checkbox_process(mx, my, b, bq, &cb5);
 		ui_checkbox_process(mx, my, b, bq, &cb6);
+		ui_checkbox_process(mx, my, b, bq, &cb7);
 
 		if (b && !bq && mx>=x0 && mx<x0+xsize && my>=y0+ysize-16 && my<=y0+ysize)
 			break;
@@ -7304,6 +7327,7 @@ void simulation_ui(pixel * vid_buf)
 	}
 
 	water_equal_test = cb6.checked;
+	chem = cb7.checked;
 	legacy_enable = !cb.checked;
 	aheat_enable = cb5.checked;
 	new_scale = (cb3.checked)?2:1;

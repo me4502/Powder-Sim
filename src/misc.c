@@ -12,6 +12,7 @@
 #include <icondoc.h>
 #include <update.h>
 #if defined WIN32
+#include <direct.h>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <windows.h>

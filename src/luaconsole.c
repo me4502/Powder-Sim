@@ -1,5 +1,6 @@
 #include <defines.h>
 #ifdef LUACONSOLE
+#include <ctype.h>
 #include <powder.h>
 #include "gravity.h"
 #include <console.h>
