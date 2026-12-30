@@ -53,6 +53,8 @@ build/powder-64-sse3-opengl build/powder-sse3-opengl: CFLAGS += -DOGLR -DPIX32OG
 
 # SSE flags:
 build/powder build/powder-sse3 build/powder-sse3-opengl build/powder-64-sse3 build/powder-64-sse3-opengl build/powder-debug build/powder-debug-64 build/powder-sse3.exe build/powder-lua: CFLAGS += -march=native -DX86 -DX86_SSE3 -msse3
+build/powder-64-sse3: CFLAGS += -march=x86-64 -mtune=generic -msse3
+build/powder-64-sse3: LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,'$$ORIGIN'
 build/powder-sse2 build/powder-64-sse2 build/powder-sse2.exe: CFLAGS += -march=native -DX86 -DX86_SSE2 -msse2
 build/powder-64-sse2.exe: CFLAGS += -DX86 -DX86_SSE2 -msse2
 build/powder-64-sse3.exe: CFLAGS += -DX86 -DX86_SSE3 -msse3
