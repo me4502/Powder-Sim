@@ -204,4 +204,26 @@ powder-x-ogl: $(SOURCES)
 	gcc -o $@ $(CFLAGS) $(OFLAGS) $(LFLAGS_X) $(MFLAGS) $(SOURCES) -DOpenGL -DMACOSX -DPIX32BGRA -arch x86_64 -framework Cocoa -framework SDL -framework OpenGL
 	strip $@ 
 	mv $@ build
+
+MACOS_ARM64_SDL_PREFIX ?= $(shell brew --prefix sdl12-compat 2>/dev/null)
+MACOS_ARM64_CFLAGS := -std=c99 -fcommon -D_POSIX_C_SOURCE=200112L -D_GNU_SOURCE -DPIX32OGL -DPIXALPHA -DMACOSX -Iincludes -I$(MACOS_ARM64_SDL_PREFIX)/include
+MACOS_ARM64_OFLAGS := -O3 -ffast-math -ftree-vectorize -funsafe-math-optimizations
+MACOS_ARM64_LDFLAGS := -L$(MACOS_ARM64_SDL_PREFIX)/lib
+MACOS_ARM64_APP := build/PowderSim.app
+MACOS_ARM64_APP_CONTENTS := $(MACOS_ARM64_APP)/Contents
+MACOS_ARM64_APP_EXECUTABLE := $(MACOS_ARM64_APP_CONTENTS)/MacOS/powder-macos-arm64
+
+.PHONY: powder-macos-arm64 powder-macos-app
+powder-macos-arm64: build/powder-macos-arm64
+
+build/powder-macos-arm64: $(SOURCES) Makefile
+	mkdir -p $(@D)
+	$(CC) $(MACOS_ARM64_CFLAGS) $(MACOS_ARM64_OFLAGS) -arch arm64 $(SOURCES) -o $@ $(MACOS_ARM64_LDFLAGS) -lSDLmain -lSDL -lbz2 -lm -pthread -framework Cocoa
+
+powder-macos-app: powder-macos-arm64
+	rm -rf "$(MACOS_ARM64_APP)"
+	mkdir -p "$(MACOS_ARM64_APP_CONTENTS)/MacOS" "$(MACOS_ARM64_APP_CONTENTS)/Resources"
+	cp -f build/powder-macos-arm64 "$(MACOS_ARM64_APP_EXECUTABLE)"
+	cp -f src/Resources/Info-macos-arm64.plist "$(MACOS_ARM64_APP_CONTENTS)/Info.plist"
+	cp -f src/Resources/powder.icns "$(MACOS_ARM64_APP_CONTENTS)/Resources/powder.icns"
 	
